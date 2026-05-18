@@ -1,0 +1,59 @@
+logging {
+    level  = "info"
+    format = "json"
+}
+
+// Сбор логов из Docker контейнеров
+loki.source.docker "default" {
+    host          = "unix:///var/run/docker.sock"
+    targets       = []
+    labels        = {
+        job = "docker"
+    }
+    refresh_interval = 60s
+}
+
+// Фильтрация и обработка логов
+loki.process "default" {
+    forward_to = [loki.write.default.receiver]
+    
+    stage.docker {}
+    
+    stage.labels {
+        values = {
+            container_name = "",
+            service = "",
+        }
+    }
+    
+    stage.static_labels {
+        values = {
+            environment = "production",
+            source = "docker"
+        }
+    }
+}
+
+// Отправка логов в Loki
+loki.write "default" {
+    endpoint {
+        url = "http://loki:3100/loki/api/v1/push"
+    }
+    external_labels = {
+        cluster = "task-manager"
+    }
+}
+
+// Сбор метрик из Docker
+prometheus.scrape "docker" {
+    targets = [
+        { __address__ = "app:8000", job = "task-api" },
+    ]
+    forward_to = [prometheus.remote_write.default.receiver]
+}
+
+prometheus.remote_write "default" {
+    endpoint {
+        url = "http://loki:3100/api/v1/push"
+    }
+}

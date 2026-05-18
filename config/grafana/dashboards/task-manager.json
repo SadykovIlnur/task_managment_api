@@ -1,0 +1,42 @@
+{
+  "dashboard": {
+    "title": "Task Manager API",
+    "description": "Мониторинг Task Manager API",
+    "tags": ["task-manager", "api"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "title": "API Requests",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 4, "x": 0, "y": 0},
+        "targets": [
+          {
+            "expr": "sum(count_over_time({container_name=~\".*app.*\"}[$__range]))",
+            "legendFormat": "Total Requests"
+          }
+        ]
+      },
+      {
+        "title": "Error Rate",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 4, "x": 4, "y": 0},
+        "targets": [
+          {
+            "expr": "sum(count_over_time({container_name=~\".*app.*\"} |= `ERROR`[$__range])) / sum(count_over_time({container_name=~\".*app.*\"}[$__range])) * 100",
+            "legendFormat": "Error %"
+          }
+        ]
+      },
+      {
+        "title": "Logs",
+        "type": "logs",
+        "gridPos": {"h": 20, "w": 24, "x": 0, "y": 4},
+        "targets": [
+          {
+            "expr": "{container_name=~\".*app.*\"}"
+          }
+        ]
+      }
+    ]
+  }
+}
